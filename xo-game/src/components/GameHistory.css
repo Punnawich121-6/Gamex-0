@@ -117,11 +117,18 @@
   border-radius: 0.5rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   transition: all 0.2s ease;
+  cursor: pointer;
+  position: relative;
 }
 
 .history-item:hover {
   transform: translateX(5px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  background: #f8f9fa;
+}
+
+.history-item:hover .replay-hint {
+  opacity: 1;
 }
 
 .history-result {
@@ -149,8 +156,10 @@
 .history-meta {
   display: flex;
   justify-content: space-between;
+  gap: 0.5rem;
   font-size: 0.85rem;
   color: #666;
+  flex-wrap: wrap;
 }
 
 .mode {
@@ -160,8 +169,26 @@
   font-weight: 500;
 }
 
+.board-size {
+  background: #e8f5e9;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.3rem;
+  font-weight: 500;
+  color: #2e7d32;
+}
+
 .time {
   color: #999;
+}
+
+.replay-hint {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #3498db;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  font-weight: 500;
 }
 
 /* Responsive Design */

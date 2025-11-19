@@ -1,4 +1,3 @@
-/* Game Component Styles */
 
 .game-container {
   display: flex;
@@ -105,7 +104,6 @@
   font-weight: bold;
 }
 
-/* กระดานเกม */
 .board {
   display: grid;
   gap: 4px;
