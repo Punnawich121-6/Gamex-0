@@ -57,7 +57,6 @@ const GameHistory = ({ history, onClearHistory }: GameHistoryProps) => {
         </div>
       )}
 
-      {/* รายการประวัติ */}
       <div className="history-list">
         {history.length === 0 ? (
           <p className="no-history">ยังไม่มีประวัติการเล่น</p>
@@ -66,10 +65,10 @@ const GameHistory = ({ history, onClearHistory }: GameHistoryProps) => {
             <div key={game.id} className="history-item">
               <div className="history-result">
                 {game.isDraw ? (
-                  <span className="result-draw">🤝 เสมอ</span>
+                  <span className="result-draw"> เสมอ</span>
                 ) : (
                   <span className={`result-winner player-${game.winner?.toLowerCase()}`}>
-                    🏆 {game.winner} ชนะ
+                    {game.winner} ชนะ
                   </span>
                 )}
               </div>

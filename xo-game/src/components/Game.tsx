@@ -15,11 +15,12 @@ interface GameRecord {
 
 interface GameProps {
   mode: 'single' | 'multiplayer';
+  boardSize: number;
   onBackToMenu: () => void;
 }
 
-const Game = ({ mode, onBackToMenu }: GameProps) => {
-  const [board, setBoard] = useState<(string | null)[]>(Array(9).fill(null));
+const Game = ({ mode, boardSize, onBackToMenu }: GameProps) => {
+  const [board, setBoard] = useState<(string | null)[]>(Array(boardSize * boardSize).fill(null));
   const [currentPlayer, setCurrentPlayer] = useState<'X' | 'O'>('X');
   const [winner, setWinner] = useState<string | null>(null);
   const [isDraw, setIsDraw] = useState(false);
@@ -27,17 +28,17 @@ const Game = ({ mode, onBackToMenu }: GameProps) => {
   const [history, setHistory] = useState<GameRecord[]>([]);
 
   useEffect(() => {
-    const winnerResult = checkWinner(board);
+    const winnerResult = checkWinner(board, boardSize);
     if (winnerResult) {
       setWinner(winnerResult);
       setGameOver(true);
       saveToHistory(winnerResult, false);
-    } else if (checkDraw(board)) {
+    } else if (checkDraw(board, boardSize)) {
       setIsDraw(true);
       setGameOver(true);
       saveToHistory(null, true);
     }
-  }, [board]);
+  }, [board, boardSize]);
 
   const saveToHistory = (winner: string | null, isDraw: boolean) => {
     const newRecord: GameRecord = {
@@ -50,7 +51,6 @@ const Game = ({ mode, onBackToMenu }: GameProps) => {
     setHistory((prev) => [newRecord, ...prev]);
   };
 
-  // Single Player
   useEffect(() => {
     if (mode === 'single' && currentPlayer === 'O' && !gameOver) {
       const timer = setTimeout(() => {
@@ -84,7 +84,7 @@ const Game = ({ mode, onBackToMenu }: GameProps) => {
   };
 
   const resetGame = () => {
-    setBoard(Array(9).fill(null));
+    setBoard(Array(boardSize * boardSize).fill(null));
     setCurrentPlayer('X');
     setWinner(null);
     setIsDraw(false);
@@ -92,40 +92,43 @@ const Game = ({ mode, onBackToMenu }: GameProps) => {
   };
 
   return (
-    <div className="game">
-      <div className="game-header">
-        <button onClick={onBackToMenu} className="back-button">
-          ← กลับหน้าหลัก
-        </button>
-        <h1>XO Game - {mode === 'single' ? 'Single Player' : 'Multiplayer'}</h1>
-      </div>
-
-      <div className="game-content">
-        {/* สถานะเกม */}
-        <div className="game-status">
-          {winner ? (
-            <h2 className="status-winner">🎉 {winner} ชนะ!</h2>
-          ) : isDraw ? (
-            <h2 className="status-draw">เสมอ!</h2>
-          ) : (
-            <h2 className="status-turn">
-              ตาของ: <span className={`player-${currentPlayer}`}>{currentPlayer}</span>
-            </h2>
-          )}
+    <div className="game-container">
+      <div className="game-main">
+        <div className="game-header">
+          <button onClick={onBackToMenu} className="back-button">
+            ← กลับหน้าหลัก
+          </button>
+          <h1>XO Game - {mode === 'single' ? 'Single Player' : 'Multiplayer'}</h1>
         </div>
 
-        <Board
-          board={board}
-          onCellClick={handleCellClick}
-          disabled={gameOver || (mode === 'single' && currentPlayer === 'O')}
-        />
+        <div className="game-content">
+          {/* สถานะเกม */}
+          <div className="game-status">
+            {winner ? (
+              <h2 className="status-winner">🎉 {winner} ชนะ!</h2>
+            ) : isDraw ? (
+              <h2 className="status-draw">เสมอ!</h2>
+            ) : (
+              <h2 className="status-turn">
+                ตาของ: <span className={`player-${currentPlayer}`}>{currentPlayer}</span>
+              </h2>
+            )}
+          </div>
 
-        {/* ปุ่มเริ่มเกมใหม่ */}
-        <button onClick={resetGame} className="reset-button">
-          🔄 เริ่มเกมใหม่
-        </button>
+          <Board
+            board={board}
+            onCellClick={handleCellClick}
+            disabled={gameOver || (mode === 'single' && currentPlayer === 'O')}
+            size={boardSize}
+          />
 
-        {/* ประวัติเกม */}
+          <button onClick={resetGame} className="reset-button">
+            🔄 เริ่มเกมใหม่
+          </button>
+        </div>
+      </div>
+
+      <div className="game-sidebar">
         <GameHistory history={history} onClearHistory={() => setHistory([])} />
       </div>
     </div>

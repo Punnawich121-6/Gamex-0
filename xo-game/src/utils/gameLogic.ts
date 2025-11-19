@@ -1,29 +1,45 @@
-// Algorithm ตรวจสอบผู้ชนะ
 
-export const checkWinner = (board: (string | null)[]): string | null => {
-  // รูปแบบการชนะทั้งหมด
-  const winPatterns = [
-    [0, 1, 2], // แถวบน
-    [3, 4, 5], // แถวกลาง
-    [6, 7, 8], // แถวล่าง
-    [0, 3, 6], // คอลัมน์ซ้าย
-    [1, 4, 7], // คอลัมน์กลาง
-    [2, 5, 8], // คอลัมน์ขวา
-    [0, 4, 8], // เฉียงซ้ายไปขวา
-    [2, 4, 6], // เฉียงขวาไปซ้าย
-  ];
+export const checkWinner = (board: (string | null)[], size: number = 3): string | null => {
+  const winPatterns: number[][] = [];
 
-  // ตรวจสอบทุกรูปแบบ
+  for (let row = 0; row < size; row++) {
+    const pattern: number[] = [];
+    for (let col = 0; col < size; col++) {
+      pattern.push(row * size + col);
+    }
+    winPatterns.push(pattern);
+  }
+
+  for (let col = 0; col < size; col++) {
+    const pattern: number[] = [];
+    for (let row = 0; row < size; row++) {
+      pattern.push(row * size + col);
+    }
+    winPatterns.push(pattern);
+  }
+
+  const diagonal1: number[] = [];
+  for (let i = 0; i < size; i++) {
+    diagonal1.push(i * size + i);
+  }
+  winPatterns.push(diagonal1);
+
+  const diagonal2: number[] = [];
+  for (let i = 0; i < size; i++) {
+    diagonal2.push(i * size + (size - 1 - i));
+  }
+  winPatterns.push(diagonal2);
+
   for (const pattern of winPatterns) {
-    const [a, b, c] = pattern;
-    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-      return board[a]; // คืนค่า 'X' หรือ 'O'
+    const firstCell = board[pattern[0]];
+    if (firstCell && pattern.every(index => board[index] === firstCell)) {
+      return firstCell;
     }
   }
 
-  return null; // ยังไม่มีผู้ชนะ
+  return null;
 };
 
-export const checkDraw = (board: (string | null)[]): boolean => {
-  return board.every(cell => cell !== null) && checkWinner(board) === null;
+export const checkDraw = (board: (string | null)[], size: number = 3): boolean => {
+  return board.every(cell => cell !== null) && checkWinner(board, size) === null;
 };
