@@ -1,12 +1,12 @@
 # เกม XO (Tic-Tac-Toe)
 
-เกม Tic-Tac-Toe ที่ทันสมัยและมีฟีเจอร์ครบครัน รองรับการปรับขนาดกระดานแบบ nxn ระบบรีเพลย์ และบันทึกประวัติเกมด้วย PostgreSQL
+เกม Tic-Tac-Toe  รองรับการปรับขนาดกระดานแบบ n x n ระบบรีเพลย์ และบันทึกประวัติเกมด้วย PostgreSQL
 
 ## ฟีเจอร์
 
 - ปรับขนาดกระดานได้แบบไดนามิก (3x3 ถึง 100x100)
 - โหมดเกมหลากหลาย: ผู้เล่น vs ผู้เล่น, ผู้เล่น vs AI
-- ระบบรีเพลย์เกมพร้อมควบคุมไทม์ไลน์
+- ระบบรีเพลย์เกม
 - บันทึกประวัติเกมถาวรด้วยฐานข้อมูล PostgreSQL
 
 ### Frontend 
@@ -106,6 +106,138 @@ npm run dev
 [BACKEND] Health check: http://localhost:5000/api/health
 [BACKEND] ==================================================
 [BACKEND] Connected to PostgreSQL database
+```
+
+## การออกแบบและ Algorithm
+โปรแกรมออกแบบแบบ **Client-Server Architecture** แยกเป็น 3 ชั้น:
+
+```
+┌─────────────────────────────────────────┐
+│          Frontend (React)               │
+│  - UI Components                        │
+│  - Game State Management                │
+│  - Replay System                        │
+└─────────────┬───────────────────────────┘
+              │ API
+┌─────────────▼───────────────────────────┐
+│       Backend (Express.js)              │
+│  - API Routes                           │
+│  - Business Logic                       │
+│  - Database Connection Pool             │
+└─────────────┬───────────────────────────┘
+              │ SQL Queries
+┌─────────────▼───────────────────────────┐
+│     Database (PostgreSQL)               │
+│  - game_records (ข้อมูลเกม)            │
+│  - game_moves (ประวัติการเดิน)         │
+└─────────────────────────────────────────┘
+```
+
+### Algorithm หลักที่ใช้
+
+#### 1. Algorithm การตรวจสอบการชนะ (Win Detection)
+
+ใช้ **Pattern Matching Algorithm** โดยสร้าง pattern ทั้งหมดที่เป็นไปได้แบบไดนามิกตามขนาดกระดาน N×N
+
+**ขั้นตอน:**
+1. สร้าง win patterns ทั้งหมด:
+   - แถวแนวนอน (N patterns)
+   - คอลัมน์แนวตั้ง (N patterns)
+   - เส้นทแยงมุม (2 patterns)
+2. ตรวจสอบทุก pattern ว่ามีช่องที่ถูกครองโดยผู้เล่นเดียวกันหรือไม่
+3. ถ้ามี pattern ใดครบทั้งหมด ผู้เล่นนั้นชนะ
+
+**ตัวอย่างการสร้าง pattern สำหรับกระดาน 3×3:**
+```
+แถว 1: [0, 1, 2]
+แถว 2: [3, 4, 5]
+แถว 3: [6, 7, 8]
+คอลัมน์ 1: [0, 3, 6]
+คอลัมน์ 2: [1, 4, 7]
+คอลัมน์ 3: [2, 5, 8]
+ทแยง 1: [0, 4, 8]
+ทแยง 2: [2, 4, 6]
+```
+
+**Time Complexity:** O(N²) - ต้องตรวจสอบ 2N+2 patterns แต่ละ pattern มี N ช่อง
+
+#### 2. Algorithm การคำนวณขนาด Cell แบบ Responsive
+
+ใช้ **Adaptive Sizing Algorithm** เพื่อปรับขนาดกระดานให้พอดีกับหน้าจอ
+
+**ขั้นตอน:**
+1. คำนวณพื้นที่ใช้งานได้สูงสุด (60% ของ viewport height และ 50% ของ viewport width)
+2. เลือกค่าที่เล็กกว่าเพื่อให้กระดานเป็นสี่เหลี่ยมจัตุรัส
+3. คำนวณขนาด cell = (พื้นที่ทั้งหมด - ระยะห่าง) / จำนวนช่อง
+4. จำกัดขนาด cell ระหว่าง 12px ถึง 100px
+
+**Formula:**
+```
+cellSize = floor((maxBoardSize - (N+1) × gap) / N)
+cellSize = max(12, min(100, cellSize))
+```
+
+#### 3. Algorithm ระบบ Replay
+
+ใช้ **State Snapshot Pattern** โดยเก็บทุกการเดินไว้ใน array
+
+**โครงสร้างข้อมูล:**
+```typescript
+interface Move {
+  index: number;      // ตำแหน่งบนกระดาน
+  player: 'X' | 'O'; // ผู้เล่นที่วางหมาก
+  timestamp: number;  // เวลาที่วาง
+}
+```
+
+**การทำงาน:**
+- **บันทึก:** เก็บทุก move ตามลำดับใน array 
+- **เล่นซ้ำ:** สร้างกระดานใหม่และใส่ move ทีละตาตามลำดับ 
+- **Seek:** สร้างกระดานโดยเล่น move ตั้งแต่ตาที่ 0 ถึงตาที่ต้องการ 
+- **Auto-play:** ใช้ setInterval เพิ่ม currentMove ทีละ 1 ทุก 500ms
+
+#### 4. Database Design Pattern
+
+ใช้ **Master-Detail Pattern** แยกข้อมูลเป็น 2 ตาราง:
+
+**game_records (Master):**
+- เก็บข้อมูลสรุปเกม (ผู้ชนะ, โหมด, ขนาดกระดาน)
+- 1 record = 1 เกม
+
+**game_moves (Detail):**
+- เก็บรายละเอียดทุกการเดิน
+- N records = N moves ใน 1 เกม
+- Foreign Key → game_records (ON DELETE CASCADE)
+
+
+**Query Pattern:**
+```sql
+SELECT gr.*, json_agg(gm.* ORDER BY gm.move_index) as moves
+FROM game_records gr
+LEFT JOIN game_moves gm ON gr.game_id = gm.game_id
+GROUP BY gr.id
+ORDER BY gr.created_at DESC
+```
+
+### Flow การทำงานของโปรแกรม
+
+```
+1. ผู้ใช้เลือกโหมดและขนาดกระดาน
+   ↓
+2. สร้าง game state ใหม่ (board = [null × N²])
+   ↓
+3. ผู้เล่นคลิกช่อง → อัปเดต board[index] = player
+   ↓
+4. เรียก checkWinner(board, size)
+   ├─ ถ้าชนะ → แสดงผู้ชนะ
+   ├─ ถ้าเสมอ → แสดงเสมอ
+   └─ ยังไม่จบ → สลับผู้เล่น
+   ↓
+5. เกมจบ → POST /api/games (บันทึกลง database)
+   ↓
+6. ผู้ใช้คลิกดู history → GET /api/games
+   ↓
+7. ผู้ใช้คลิกดู replay → โหลด moves → เล่นซ้ำ
 ```
 
 ## วิธีการเล่น
